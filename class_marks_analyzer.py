@@ -18,6 +18,7 @@ average.
 """
 
 import sys
+import math
 import numpy as np
 
 # Configure console output to handle UTF-8 symbols like '│' on Windows
@@ -52,7 +53,11 @@ def validate_and_convert_tokens(tokens):
         except ValueError:
             raise ValueError(f"Invalid marks '{token}'. Enter numbers only.")
 
-        # Step 2: Check range [0, 100]
+        # Step 2: Reject nan / inf (they slip past range comparisons)
+        if not math.isfinite(val):
+            raise ValueError(f"Invalid marks '{token}'. Enter numbers only.")
+
+        # Step 3: Check range [0, 100]
         if val < 0 or val > 100:
             raise ValueError("Marks must be between 0 and 100.")
 
@@ -164,16 +169,9 @@ def display_results(stats):
     print("-" * 55)
     print(f"Total Students: {total}")
 
-    if failed == 0:
-        # Standard layout for classes with 100% pass (Test Case 1 & 2 format)
-        print(f"Mean: {mean:.2f} │ Median: {median:.2f}")
-        print(f"Max: {max_str} │ Min: {min_str} │ Std Dev: {std_dev:.2f}")
-        print(f"Passed: {passed} of {total}")
-    else:
-        # Layout highlighting pass/fail breakdown (Test Case 4 format)
-        print(f"Mean: {mean:.2f} │ Median: {median:.2f} │ Std Dev: {std_dev:.2f}")
-        print(f"Max: {max_str} │ Min: {min_str}")
-        print(f"Passed: {passed} │ Failed: {failed} │ Pass percentage: {pass_pct:.2f}%")
+    print(f"Mean: {mean:.2f} │ Median: {median:.2f} │ Std Dev: {std_dev:.2f}")
+    print(f"Max: {max_str} │ Min: {min_str}")
+    print(f"Passed: {passed} │ Failed: {failed} │ Pass percentage: {pass_pct:.2f}%")
 
     student_str = "student" if above_avg == 1 else "students"
     print(f"Above average: {above_avg} {student_str}")
@@ -196,6 +194,7 @@ def run_test_cases():
     print(f"Mean: {tc1['mean']:.2f} │ Median: {tc1['median']:.2f}")
     print(f"Max: {format_number(tc1['max'])} │ Min: {format_number(tc1['min'])} │ Std Dev: {tc1['std_dev']:.2f}")
     print(f"Passed: {tc1['passed']} of {tc1['total']}")
+    assert (round(tc1['mean'], 2), round(tc1['median'], 2), round(tc1['std_dev'], 2), tc1['passed']) == (60.0, 60.0, 14.14, 5)
 
     # Test Case 2: Boundary / Minimum Input
     print("\n[Test Case 2: Boundary / Minimum Input]")
@@ -204,6 +203,7 @@ def run_test_cases():
     tc2 = analyze_marks(tc2_marks)
     print(f"Mean: {tc2['mean']:.2f} │ Median: {tc2['median']:.2f}")
     print(f"Max: {format_number(tc2['max'])} │ Min: {format_number(tc2['min'])} │ Std Dev: {tc2['std_dev']:.2f}")
+    assert (tc2['mean'], tc2['median'], tc2['std_dev']) == (75.0, 75.0, 0.0)
 
     # Test Case 3: Invalid Input
     print("\n[Test Case 3: Invalid Input]")
@@ -228,6 +228,7 @@ def run_test_cases():
     print(f"Passed: {tc4['passed']} │ Failed: {tc4['failed']} │ Pass percentage: {tc4['pass_percentage']:.2f}%")
     student_word = "student" if tc4['above_average'] == 1 else "students"
     print(f"Above average: {tc4['above_average']} {student_word}")
+    assert (tc4['mean'], round(tc4['std_dev'], 2), tc4['passed'], tc4['failed'], tc4['above_average']) == (62.5, 27.95, 3, 1, 2)
 
     print("\n" + "=" * 60)
     print("        ALL TEST CASES VERIFIED SUCCESSFULLY")
